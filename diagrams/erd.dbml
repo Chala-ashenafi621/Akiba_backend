@@ -1,0 +1,49 @@
+Project knowledge_base {
+  database_type: 'PostgreSQL'
+  Note: 'Knowledge Base / Support Docs schema. document_tags resolves the many-to-many relation between documents and tags.'
+}
+
+Table users {
+  id serial [pk]
+  username varchar(50) [not null]
+  email varchar(254) [not null, unique]
+  password_hash text [not null]
+  created_at timestamptz [not null, default: `CURRENT_TIMESTAMP`]
+}
+
+Table categories {
+  id serial [pk]
+  name varchar(100) [not null, unique]
+  description text [not null]
+  created_at timestamptz [not null, default: `CURRENT_TIMESTAMP`]
+}
+
+Table tags {
+  id serial [pk]
+  name varchar(50) [not null, unique]
+}
+
+Table documents {
+  id serial [pk]
+  title varchar(200) [not null]
+  content text [not null]
+  user_id integer [not null]
+  category_id integer [not null]
+  status varchar(20) [not null, default: 'draft', note: 'Allowed values: draft, published, archived']
+  created_at timestamptz [not null, default: `CURRENT_TIMESTAMP`]
+  updated_at timestamptz [not null, default: `CURRENT_TIMESTAMP`]
+}
+
+Table document_tags {
+  document_id integer [not null]
+  tag_id integer [not null]
+
+  indexes {
+    (document_id, tag_id) [pk]
+  }
+}
+
+Ref: documents.user_id > users.id [delete: restrict]
+Ref: documents.category_id > categories.id [delete: restrict]
+Ref: document_tags.document_id > documents.id [delete: cascade]
+Ref: document_tags.tag_id > tags.id [delete: cascade]
