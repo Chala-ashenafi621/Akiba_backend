@@ -26,10 +26,12 @@ VALUES
     ('mobile'),
     ('email'),
     ('troubleshooting'),
-    ('integrations')
+    ('integrations'),
+    ('api'),
+    ('django')
 ON CONFLICT (name) DO NOTHING;
 
--- Seed 12 documents. The author/category lookups avoid assuming generated IDs,
+-- Seed 20 documents. The author/category lookups avoid assuming generated IDs,
 -- and the NOT EXISTS check prevents duplicate sample documents on reruns.
 INSERT INTO documents (title, content, user_id, category_id, status)
 SELECT sample.title, sample.content, users.id, categories.id, sample.status
@@ -70,7 +72,31 @@ FROM (
          'noah', 'Billing', 'archived'),
         ('Configure integration notifications',
          'Choose which integration events should create support notifications.',
-         'leo', 'Integrations', 'draft')
+         'leo', 'Integrations', 'draft'),
+        ('Call the API with an access token',
+         'Send the access token in the Authorization header and rotate credentials regularly.',
+         'maya', 'Integrations', 'published'),
+        ('Handle API rate limits',
+         'When a request is rate limited, wait for the Retry-After period before retrying.',
+         'leo', 'Troubleshooting', 'published'),
+        ('Build a Django authentication flow',
+         'Configure Django login, logout, and password reset views before adding custom forms.',
+         'noah', 'Getting Started', 'published'),
+        ('Secure Django session settings',
+         'Use secure cookies and a strong secret key in production Django deployments.',
+         'amina', 'Account Security', 'draft'),
+        ('Write PostgreSQL JOIN queries',
+         'Use INNER JOIN for matching rows and LEFT JOIN when rows without matches must remain.',
+         'maya', 'Troubleshooting', 'published'),
+        ('Tune slow PostgreSQL lookups',
+         'Inspect query plans and add indexes only for measured, repeated access patterns.',
+         'leo', 'Troubleshooting', 'draft'),
+        ('Test API error responses',
+         'Test invalid authentication, missing fields, and server failures in your API suite.',
+         'noah', 'Troubleshooting', 'published'),
+        ('Deploy Django behind a reverse proxy',
+         'Configure allowed hosts, proxy headers, static files, and HTTPS redirect settings.',
+         'amina', 'Integrations', 'draft')
 ) AS sample(title, content, username, category_name, status)
 JOIN users ON users.username = sample.username
 JOIN categories ON categories.name = sample.category_name
@@ -100,7 +126,21 @@ FROM (
         ('Connect a calendar integration', 'integrations'),
         ('Use the support app on mobile', 'mobile'),
         ('Manage subscription renewal', 'payments'),
-        ('Configure integration notifications', 'integrations')
+        ('Configure integration notifications', 'integrations'),
+        ('Call the API with an access token', 'api'),
+        ('Call the API with an access token', 'security'),
+        ('Handle API rate limits', 'api'),
+        ('Handle API rate limits', 'troubleshooting'),
+        ('Build a Django authentication flow', 'django'),
+        ('Build a Django authentication flow', 'security'),
+        ('Secure Django session settings', 'django'),
+        ('Secure Django session settings', 'security'),
+        ('Write PostgreSQL JOIN queries', 'troubleshooting'),
+        ('Tune slow PostgreSQL lookups', 'troubleshooting'),
+        ('Test API error responses', 'api'),
+        ('Test API error responses', 'troubleshooting'),
+        ('Deploy Django behind a reverse proxy', 'django'),
+        ('Deploy Django behind a reverse proxy', 'integrations')
 ) AS sample(document_title, tag_name)
 JOIN documents ON documents.title = sample.document_title
 JOIN tags ON tags.name = sample.tag_name

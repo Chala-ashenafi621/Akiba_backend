@@ -13,9 +13,12 @@ knowledge-base-api/
 ├── diagrams/
 │   └── erd.dbml               # Editable dbdiagram.io ERD source
 ├── sql/
-│   ├── 01_create_tables.sql   # Tables, keys, and constraints
-│   ├── 02_insert_data.sql     # Repeat-safe sample records
-│   ├── 03_queries.sql         # Example reporting and lookup queries
+│   ├── schema.sql             # Tables, keys, and constraints
+│   ├── seed.sql               # Repeat-safe sample records
+│   ├── queries.sql            # Five analytical SQL queries
+│   ├── 01_create_tables.sql   # Compatibility schema script
+│   ├── 02_insert_data.sql     # Compatibility seed script
+│   ├── 03_queries.sql         # Compatibility query script
 │   └── 04_indexes.sql         # Additional query-supporting indexes
 ├── .env.example               # Safe template; copy to .env locally
 ├── .gitignore                 # Excludes secrets and virtual environments
@@ -87,13 +90,14 @@ edges, and the many-to-many link through `document_tags`. A reference such as
 
 Run the scripts in order:
 
-1. `01_create_tables.sql` creates parent tables before dependent tables, then
+1. `schema.sql` creates parent tables before dependent tables, then
    defines constraints and deletion behavior.
-2. `02_insert_data.sql` adds five users, five categories, eight tags, twelve
+2. `seed.sql` adds five users, five categories, ten tags, twenty
    documents, and their tag links. Unique-key conflict handling and a
    `NOT EXISTS` check allow the sample data script to be rerun without adding
    duplicate seed rows.
-3. `03_queries.sql` contains twelve ready-to-run examples.
+3. `queries.sql` contains five analytical queries, including `GROUP BY` and
+   `HAVING`.
 4. `04_indexes.sql` adds indexes for foreign-key lookups, status filtering,
    reverse tag lookups, and recent-document ordering. Primary keys and unique
    constraints already create indexes, so those are not duplicated here.
@@ -179,9 +183,9 @@ credentials. `.env.example` contains placeholders only.
 With PostgreSQL running, execute the scripts from the project root:
 
 ```bash
-psql -h localhost -U kb_app -d knowledge_base -v ON_ERROR_STOP=1 -f sql/01_create_tables.sql
-psql -h localhost -U kb_app -d knowledge_base -v ON_ERROR_STOP=1 -f sql/02_insert_data.sql
-psql -h localhost -U kb_app -d knowledge_base -v ON_ERROR_STOP=1 -f sql/03_queries.sql
+psql -h localhost -U kb_app -d knowledge_base -v ON_ERROR_STOP=1 -f sql/schema.sql
+psql -h localhost -U kb_app -d knowledge_base -v ON_ERROR_STOP=1 -f sql/seed.sql
+psql -h localhost -U kb_app -d knowledge_base -v ON_ERROR_STOP=1 -f sql/queries.sql
 psql -h localhost -U kb_app -d knowledge_base -v ON_ERROR_STOP=1 -f sql/04_indexes.sql
 ```
 
