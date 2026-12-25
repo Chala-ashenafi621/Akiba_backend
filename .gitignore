@@ -1,5 +1,7 @@
 # Environment configuration and secrets
 .env
+.env.*
+!.env.example
 
 # Python virtual environments
 venv/
@@ -9,9 +11,22 @@ env/
 # Python-generated files
 __pycache__/
 *.py[cod]
+*$py.class
 *.egg-info/
 
-# Local editor and test artifacts
+# Django artifacts
+local_settings.py
+staticfiles/
+media/
+db.sqlite3
+db.sqlite3-journal
+*.sqlite3
+*.log
+*.pot
+
+# Local editor, OS, and test artifacts
 .vscode/
+.idea/
+.DS_Store
 .pytest_cache/
 .coverage
