@@ -1,0 +1,85 @@
+{% extends "base.html" %}
+
+{% block title %}Query Optimization Comparison — kb_api{% endblock %}
+
+{% block content %}
+<div class="card">
+  <h1 style="margin:0 0 0.35rem;">Django Query Optimization Comparison</h1>
+  <p class="muted" style="margin:0;">
+    Live SQL query measurement using <code>CaptureQueriesContext</code> on the latest
+    <strong>{{ limit }}</strong> of <strong>{{ total_documents }}</strong> total documents.
+  </p>
+  <form class="controls" method="get">
+    <label for="limit" class="muted">Sample size (1–1000):</label>
+    <input id="limit" type="number" name="limit" min="1" max="1000" value="{{ limit }}">
+    <button class="btn btn-secondary" type="submit">Re-measure</button>
+    <a class="btn btn-secondary" href="{% url 'documents:unoptimized' %}?limit={{ limit }}">Inspect Unoptimized View</a>
+    <a class="btn" href="{% url 'documents:optimized' %}?limit={{ limit }}">Inspect Optimized View</a>
+  </form>
+</div>
+
+<div class="card table-wrap">
+  <h2 style="margin-top:0;">Measured Results</h2>
+  <table>
+    <thead>
+      <tr>
+        <th>Implementation</th>
+        <th>Query Count</th>
+        <th>Render Time (ms)</th>
+        <th>ORM Strategy</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><span class="badge badge-danger">Without optimization</span></td>
+        <td><strong>{{ unoptimized.query_count }}</strong></td>
+        <td>{{ unoptimized.elapsed_ms }}</td>
+        <td><code>Document.objects.all().order_by('-created_at')[:{{ limit }}]</code></td>
+      </tr>
+      <tr>
+        <td><span class="badge badge-success">With optimization</span></td>
+        <td><strong>{{ optimized.query_count }}</strong></td>
+        <td>{{ optimized.elapsed_ms }}</td>
+        <td><code>Document.objects.select_related('author', 'category').prefetch_related('tags').order_by('-created_at')[:{{ limit }}]</code></td>
+      </tr>
+    </tbody>
+  </table>
+  <p style="margin:0.9rem 0 0;">
+    Optimization saved <strong>{{ saved_queries }}</strong> database queries
+    (<strong>{{ reduction_pct }}%</strong> fewer round-trips to PostgreSQL).
+  </p>
+</div>
+
+<div class="grid-2">
+  <div class="card">
+    <h3 style="margin-top:0;">What Is the N+1 Problem?</h3>
+    <p class="muted">
+      When a template loops over <em>N</em> documents and reads related objects
+      (<code>doc.author</code>, <code>doc.category</code>, <code>doc.tags.all</code>),
+      Django fires 1 query to load the list of documents plus additional queries
+      <strong>for every document</strong> inside the loop. With {{ limit }} documents,
+      that produces {{ unoptimized.query_count }} SQL queries instead of {{ optimized.query_count }}.
+    </p>
+  </div>
+  <div class="card">
+    <h3 style="margin-top:0;">How the Fix Works</h3>
+    <ul class="muted" style="padding-left:1.2rem; margin:0;">
+      <li><strong><code>select_related('author', 'category')</code></strong> uses SQL <code>JOIN</code>s for single-valued <code>ForeignKey</code> relations, fetching them in the same query.</li>
+      <li><strong><code>prefetch_related('tags')</code></strong> runs 1 extra query for the <code>ManyToManyField</code> tags using <code>WHERE document_id IN (...)</code> and joins the results in Python.</li>
+    </ul>
+  </div>
+</div>
+
+<div class="grid-2">
+  <div class="card">
+    <h3 style="margin-top:0;">Sample Unoptimized SQL (first {{ unoptimized.sample_queries|length }})</h3>
+    <pre>{% for sql in unoptimized.sample_queries %}{{ forloop.counter }}. {{ sql }}
+{% endfor %}</pre>
+  </div>
+  <div class="card">
+    <h3 style="margin-top:0;">Optimized SQL (all {{ optimized.sample_queries|length }})</h3>
+    <pre>{% for sql in optimized.sample_queries %}{{ forloop.counter }}. {{ sql }}
+{% endfor %}</pre>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,80 @@
+{% extends "base.html" %}
+
+{% block title %}{{ page_title }} — kb_api{% endblock %}
+
+{% block content %}
+<div class="card">
+  <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:0.75rem;">
+    <div>
+      <h1 style="margin:0 0 0.25rem;">{{ page_title }}</h1>
+      <p class="muted" style="margin:0;">
+        Showing the latest <strong>{{ limit }}</strong> documents.
+        {% if mode == 'unoptimized' %}
+          <span class="badge badge-danger">{{ mode_label }}</span>
+        {% else %}
+          <span class="badge badge-success">{{ mode_label }}</span>
+        {% endif %}
+      </p>
+    </div>
+    <div style="display:flex; flex-wrap:wrap; gap:0.5rem;">
+      <a class="btn btn-secondary" href="{% url 'documents:comparison' %}?limit={{ limit }}">Back to Comparison</a>
+      {% if mode == 'unoptimized' %}
+        <a class="btn" href="{% url 'documents:optimized' %}?limit={{ limit }}">View Optimized</a>
+      {% else %}
+        <a class="btn btn-secondary" href="{% url 'documents:unoptimized' %}?limit={{ limit }}">View Unoptimized</a>
+      {% endif %}
+    </div>
+  </div>
+  <form class="controls" method="get">
+    <label for="limit" class="muted">Document limit (1–1000):</label>
+    <input id="limit" type="number" name="limit" min="1" max="1000" value="{{ limit }}">
+    <button class="btn btn-secondary" type="submit">Apply</button>
+    <span class="muted">Open the Django Debug Toolbar SQL panel on the right to inspect queries.</span>
+  </form>
+</div>
+
+<div class="card table-wrap">
+  <table>
+    <thead>
+      <tr>
+        <th>Title</th>
+        <th>Author</th>
+        <th>Category</th>
+        <th>Tags</th>
+        <th>Status</th>
+        <th>Views</th>
+        <th>Created</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for doc in documents %}
+        <tr>
+          <td><strong>{{ doc.title }}</strong></td>
+          <td>{{ doc.author.username }}</td>
+          <td>{% if doc.category %}{{ doc.category.name }}{% else %}<span class="muted">None</span>{% endif %}</td>
+          <td>
+            {% for tag in doc.tags.all %}
+              <span class="tag">{{ tag.name }}</span>
+            {% empty %}
+              <span class="muted">No tags</span>
+            {% endfor %}
+          </td>
+          <td>
+            {% if doc.is_published %}
+              <span class="badge badge-success">Published</span>
+            {% else %}
+              <span class="badge">Draft</span>
+            {% endif %}
+          </td>
+          <td>{{ doc.views }}</td>
+          <td class="muted">{{ doc.created_at|date:"Y-m-d" }}</td>
+        </tr>
+      {% empty %}
+        <tr>
+          <td colspan="7" class="muted">No documents found. Run <code>python manage.py seed_data</code> to populate sample data.</td>
+        </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}
